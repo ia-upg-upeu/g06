@@ -142,7 +142,41 @@ Duplicados exactos: 0. Fotos casi idénticas confirmadas: 0 (el hash no distingu
 
 ## 5. Mejora sobre la línea base (CP3)
 
-Ajuste fino con **QLoRA** de Qwen2.5-VL-3B sobre las 1 070 imágenes de entrenamiento, selección con validación y comparación contra la línea base con las mismas métricas, la misma partición de prueba y BRACOL. Como cada clase corresponde a sesiones de captura distintas, la prueba externa será la evidencia principal; se agregará un control que intente clasificar solo con el fondo de la foto. El adaptador se fusionará con el modelo en float16 para evaluar en las mismas condiciones. Si el tiempo lo permite, se probará el ajuste progresivo del artículo. Los detalles irán en `docs/experiments.md`.
+**Mejora acordada:** ajuste fino con **QLoRA** del mismo modelo de la línea base (`Qwen2.5-VL-3B-Instruct`) con las 1 070 hojas de entrenamiento de Saposoa. El punto de control se elige con la partición de validación (mayor F1 macro) y se compara con la línea base con **el mismo prompt, la misma partición de prueba (214) y las mismas 200 hojas de BRACOL**. Código: `src/project/finetune.py`; ejecución: `notebooks/02_cp3_qlora_finetuning.ipynb`.
+
+**Configuración** (siguiendo a Li et al., 2026, donde fue posible):
+
+| Parámetro | Valor | Origen |
+|---|---|---|
+| Modelo base | Qwen2.5-VL-3B-Instruct en 4 bits (NF4, cuantización doble); codificador visual en float16 y congelado | QLoRA para caber en la T4 |
+| LoRA | r = 8, α = 16, dropout 0,05; atención (q, k, v, o) y MLP del modelo de lenguaje | r = 8 como el artículo |
+| Capas sin adaptador | Las 2 primeras del modelo de lenguaje | Congelamiento selectivo del artículo |
+| Optimización | AdamW paginado de 8 bits, tasa 2e-4, calendario coseno, 3 % de calentamiento, 3 épocas, lote efectivo 8 | AdamW y coseno como el artículo |
+| Respuesta objetivo | `Diagnóstico: <clase>` + una frase típica de síntomas de esa clase | El dataset solo trae la clase |
+| Imágenes | 768 px de lado mayor | Igual que la línea base |
+| Evaluación | Adaptador fusionado con el modelo en float16, decodificación voraz | Igual que la línea base |
+
+**Control de fondo.** Como cada clase de Saposoa se fotografió en días distintos, una regresión logística intenta adivinar la clase **solo con el color de las 4 esquinas** de la foto. Si acierta mucho más que el azar (33 %), el fondo delata la clase y la evidencia principal es BRACOL.
+
+**Resultados**
+
+*Pendiente: se completa con el bloque de texto de la celda 10 del notebook.*
+
+| Modelo | Conjunto | n | Exactitud [IC 95 %] | F1 macro [IC 95 %] | F1 sana | F1 roya | F1 ojo de gallo | Recall roya |
+|---|---|---|---|---|---|---|---|---|
+| Línea base (zero-shot) | Prueba Saposoa | 214 | 64,0 % [57,9 %–71,0 %] | 60,8 % [55,6 %–66,9 %] | 95,9 % | 26,9 % | 59,6 % | 19,4 % |
+| QLoRA r = 8 | Prueba Saposoa | 214 | | | | | | |
+| Línea base (zero-shot) | BRACOL externo | 200 | 52,0 % [45,0 %–59,0 %] | 61,8 % | 91,9 % | 31,7 % | — | 19,0 % |
+| QLoRA r = 8 | BRACOL externo | 200 | | | | | — | |
+
+**Análisis de errores:** *pendiente.*
+
+**Pesos del adaptador:** *enlace de Google Drive pendiente* (no se suben al repositorio).
+
+**Limitaciones de la mejora**
+- La frase de síntomas que aprende el modelo es una descripción típica de cada clase, no una descripción de cada foto: tras el ajuste solo se evalúa la clase.
+- El adaptador se entrena sobre el modelo en 4 bits y se evalúa fusionado en float16; puede haber una diferencia pequeña por la cuantización.
+- BRACOL no tiene ojo de gallo: fuera de Saposoa solo se mide sana frente a roya.
 
 ## 6. Aplicación con LLM/VLM: RAG y/o agentes (CP4)
 
@@ -161,6 +195,7 @@ usuario (foto) → app/ (Gradio) → VLM ajustado (Qwen2.5-VL-3B + QLoRA) → di
 1. Descargar los datos como indica `data/README.md` y dejarlos en Google Drive.
 2. `notebooks/00_prueba_modelos_candidatos.ipynb`: prueba mínima de los VLM candidatos (Sesión 2). Colab con GPU T4.
 3. `notebooks/01_cp2_datos_particiones_linea_base.ipynb`: inventario, limpieza, particiones y línea base zero-shot (CP2). Colab con GPU T4; ajustar las rutas de la celda 2. Si Colab se desconecta durante la línea base, retoma donde se quedó.
+4. `notebooks/02_cp3_qlora_finetuning.ipynb`: control de fondo, ajuste fino QLoRA (2-3 h en una T4), selección con validación, evaluación en prueba y BRACOL y análisis de errores (CP3). Usa los resultados del CP2 guardados en Drive; si Colab se desconecta, retoma desde el último punto de control.
 
 ## 9. Informe final (Final)
 
