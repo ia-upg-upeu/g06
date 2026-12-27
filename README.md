@@ -6,7 +6,7 @@
 | **Integrantes** | Walter Saucedo Vega (`wsaucedov`) |
 | **Cliente** | Cooperativa Agraria Cafetalera "Alto Mayo Verde" (ficticia), Moyobamba, San Martín. Usuario: técnico extensionista |
 | **Modalidad** | multimodal (imagen + texto: VLM ajustado y capa LLM con RAG) |
-| **Estado** | CP1 ☑ · CP2 ☑ · Artículo ☐ · CP3 ☐ · CP4 ☐ · Final ☐ |
+| **Estado** | CP1 ☑ · CP2 ☑ · Artículo ☑ · CP3 ☑ · CP4 ☐ · Final ☐ |
 
 > **Nota de versión.** Por sugerencia del profesor, se reemplazó el detector YOLO de la versión inicial del CP1 por un **modelo de visión y lenguaje (VLM) ajustado con QLoRA**, y el artículo base pasó a ser Li et al. (2026). El cambio fue validado por el profesor. Ver «Cambios respecto al CP1» al final y `docs/decisions.md`.
 
