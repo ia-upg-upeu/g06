@@ -200,7 +200,7 @@ Con el fondo neutralizado, el modelo ajustado cambia en una sola hoja (McNemar, 
 
 **Comparación con el artículo base.** Li et al. (2026) pasan de 71,7 % sin ajuste a 93,8 % con ajuste progresivo en soya (4 clases). Aquí se pasa de 64,0 % a 99,1 % en café (3 clases). Las cifras no son comparables directamente: otro cultivo, menos clases, otro dataset y, en Saposoa, un fondo que facilita la tarea. Además, la prueba externa con BRACOL (96,0 %) está descrita imagen por imagen, mientras que el artículo no desglosa sus 400 imágenes externas por origen ni por clase.
 
-**Pesos del adaptador:** [Google Drive, carpeta `adaptador_final`](PEGAR_ENLACE_DE_DRIVE) (no se suben al repositorio). Uso: cargar `Qwen/Qwen2.5-VL-3B-Instruct` y aplicar `PeftModel.from_pretrained(modelo, "adaptador_final")`.
+**Pesos del adaptador:** [Google Drive, carpeta `adaptador_final`](https://drive.google.com/drive/folders/1e9epj5ExEJdICZ9nUIeYtS-rYllRm52e?usp=sharing) (no se suben al repositorio). Uso: cargar `Qwen/Qwen2.5-VL-3B-Instruct` y aplicar `PeftModel.from_pretrained(modelo, "adaptador_final")`.
 
 **Limitaciones de la mejora**
 - La frase de síntomas que aprende el modelo es una descripción típica de cada clase, no una descripción de cada foto: tras el ajuste solo se evalúa la clase.
