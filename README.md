@@ -158,25 +158,55 @@ Duplicados exactos: 0. Fotos casi idénticas confirmadas: 0 (el hash no distingu
 
 **Control de fondo.** Como cada clase de Saposoa se fotografió en días distintos, una regresión logística intenta adivinar la clase **solo con el color de las 4 esquinas** de la foto. Si acierta mucho más que el azar (33 %), el fondo delata la clase y la evidencia principal es BRACOL.
 
-**Resultados**
-
-*Pendiente: se completa con el bloque de texto de la celda 10 del notebook.*
+**Resultados** (punto de control elegido: `checkpoint-335`, época 2,5; F1 macro en validación 98,6 %)
 
 | Modelo | Conjunto | n | Exactitud [IC 95 %] | F1 macro [IC 95 %] | F1 sana | F1 roya | F1 ojo de gallo | Recall roya |
 |---|---|---|---|---|---|---|---|---|
 | Línea base (zero-shot) | Prueba Saposoa | 214 | 64,0 % [57,9 %–71,0 %] | 60,8 % [55,6 %–66,9 %] | 95,9 % | 26,9 % | 59,6 % | 19,4 % |
-| QLoRA r = 8 | Prueba Saposoa | 214 | | | | | | |
-| Línea base (zero-shot) | BRACOL externo | 200 | 52,0 % [45,0 %–59,0 %] | 61,8 % | 91,9 % | 31,7 % | — | 19,0 % |
-| QLoRA r = 8 | BRACOL externo | 200 | | | | | — | |
+| QLoRA r = 8 | Prueba Saposoa | 214 | 99,1 % [97,7 %–100,0 %] | 99,1 % [97,7 %–100,0 %] | 99,3 % | 98,6 % | 99,3 % | 97,2 % |
+| Línea base (zero-shot) | BRACOL externo | 200 | 52,0 % [45,0 %–59,0 %] | 61,8 % [55,6 %–67,5 %] | 91,9 % | 31,7 % | — | 19,0 % |
+| QLoRA r = 8 | BRACOL externo | 200 | 96,0 % [93,0 %–98,5 %] | 97,2 % [95,0 %–99,0 %] | 98,5 % | 96,0 % | — | 95,0 % |
 
-**Análisis de errores:** *pendiente.*
+| Diferencia (QLoRA − línea base) | Exactitud | F1 macro | Recall roya | Comparación imagen por imagen (McNemar exacto) |
+|---|---|---|---|---|
+| Prueba Saposoa (n = 214) | +35,1 puntos | +38,3 puntos | +77,8 puntos | 75 hojas pasan a acertar y 0 pasan a fallar; p ≈ 5,3 × 10⁻²³ |
+| BRACOL externo (n = 200) | +44,0 puntos | +35,4 puntos | +76,0 puntos | 90 pasan a acertar y 2 pasan a fallar; p ≈ 1,7 × 10⁻²⁴ |
 
-**Pesos del adaptador:** *enlace de Google Drive pendiente* (no se suben al repositorio).
+**Control de fondo.** Una regresión logística que solo ve el color de las 4 esquinas de la foto acierta el **92,1 %** en la prueba de Saposoa (azar: 33,3 %). El atajo por sesión de captura existe: en Saposoa el fondo casi delata la clase. Por eso la evidencia principal es **BRACOL** (otra cámara, otro fondo, otro país), donde el modelo ajustado mantiene un 96,0 % de exactitud y un 95,0 % de recall para la roya. La mejora no depende del fondo de Saposoa.
+
+**Prueba de fondo neutro (E04).** Para descartar el atajo, las mismas 214 hojas de prueba se segmentaron y se compusieron sobre un gris claro neutro (#E3E3E3), idéntico para las tres clases (fotos originales sin modificar; código en `src/project/background.py` y `notebooks/03_cp3_prueba_fondo_neutro.ipynb`).
+
+| Modelo | Fondo | n | Exactitud [IC 95 %] | F1 macro | Recall sana | Recall roya | Recall ojo de gallo |
+|---|---|---|---|---|---|---|---|
+| Línea base (zero-shot) | Original | 214 | 64,0 % [57,9 %–71,0 %] | 60,8 % | 98,6 % | 19,4 % | 74,7 % |
+| Línea base (zero-shot) | Neutro #E3E3E3 | 214 | 59,4 % [53,3 %–65,9 %] | 59,2 % | 98,6 % | 31,9 % | 47,9 % |
+| QLoRA r = 8 | Original | 214 | 99,1 % [97,7 %–100,0 %] | 99,1 % | 100,0 % | 97,2 % | 100,0 % |
+| QLoRA r = 8 | Neutro #E3E3E3 | 214 | 98,6 % [96,7 %–100,0 %] | 98,6 % | 100,0 % | 95,8 % | 100,0 % |
+
+Con el fondo neutralizado, el modelo ajustado cambia en una sola hoja (McNemar, misma hoja con fondo original y neutro: 1 frente a 0; p = 1,0) y mantiene el 100 % de recall en ojo de gallo. La línea base, en cambio, sí se altera con el cambio de fondo (−4,6 puntos y otro reparto entre roya y ojo de gallo). El modelo ajustado no usa el fondo para diagnosticar: mira la hoja.
+
+**Entrenamiento:** 402 pasos (3 épocas) en 164 min en una T4; VRAM pico 4,3 GB; pérdida final media 0,07. La pérdida baja casi al mínimo hacia la época 0,5; en validación, el F1 macro pasa de 86,2 % (época 0,5) a 96,7 % (época 1) y llega a 98,6 % (época 2,5).
+
+**Análisis de errores**
+
+| | Hoja | Línea base | QLoRA | Posible causa |
+|---|---|---|---|---|
+| Corregido | Hojas con roya (52 casos en prueba) | ojo de gallo | roya | El ajuste aprendió a distinguir las manchas anaranjadas de la roya de las manchas pardas y circulares del ojo de gallo, la confusión principal de la línea base (53 de 72 hojas con roya) |
+| Corregido | Hojas con roya en BRACOL (19 → 95 bien detectadas de 100) | ojo de gallo o sana | roya | La mejora se mantiene con fotos de otro origen y otro fondo |
+| Persistente | Roya en etapa muy temprana, con un agujero por daño mecánico y 1–2 lesiones diminutas | ojo de gallo | sana | Casi no hay síntomas visibles a 768 px |
+| Persistente | Roya con pocas manchas pequeñas, redondas y aisladas | sana | ojo de gallo | Las lesiones iniciales de roya vistas por el haz se parecen a las de ojo de gallo |
+| Persistente | BRACOL: 5 hojas con roya | — | ojo de gallo | Misma confusión residual entre manchas foliares |
+| Persistente | BRACOL: 3 hojas sanas | — | roya | Manchas, reflejos o daños que no son enfermedad |
+
+**Comparación con el artículo base.** Li et al. (2026) pasan de 71,7 % sin ajuste a 93,8 % con ajuste progresivo en soya (4 clases). Aquí se pasa de 64,0 % a 99,1 % en café (3 clases). Las cifras no son comparables directamente: otro cultivo, menos clases, otro dataset y, en Saposoa, un fondo que facilita la tarea. Además, la prueba externa con BRACOL (96,0 %) está descrita imagen por imagen, mientras que el artículo no desglosa sus 400 imágenes externas por origen ni por clase.
+
+**Pesos del adaptador:** [Google Drive, carpeta `adaptador_final`](PEGAR_ENLACE_DE_DRIVE) (no se suben al repositorio). Uso: cargar `Qwen/Qwen2.5-VL-3B-Instruct` y aplicar `PeftModel.from_pretrained(modelo, "adaptador_final")`.
 
 **Limitaciones de la mejora**
 - La frase de síntomas que aprende el modelo es una descripción típica de cada clase, no una descripción de cada foto: tras el ajuste solo se evalúa la clase.
 - El adaptador se entrena sobre el modelo en 4 bits y se evalúa fusionado en float16; puede haber una diferencia pequeña por la cuantización.
-- BRACOL no tiene ojo de gallo: fuera de Saposoa solo se mide sana frente a roya.
+- BRACOL no tiene ojo de gallo: esa clase se validó en Saposoa con el fondo original y con el fondo neutralizado (100 % de recall en ambos), pero falta una prueba con fotos de otra región o tomadas en campo. Siguiente paso: colecta propia en San Martín con las tres clases fotografiadas en la misma sesión y etiquetas confirmadas por un especialista.
+- La partición de prueba tiene 214 hojas: con tan pocos errores (2), el intervalo de confianza llega al 100 % y conviene no sobrerrepresentar la diferencia entre 98 % y 99 %.
 
 ## 6. Aplicación con LLM/VLM: RAG y/o agentes (CP4)
 
@@ -215,7 +245,7 @@ usuario (foto) → app/ (Gradio) → VLM ajustado (Qwen2.5-VL-3B + QLoRA) → di
 |---|---|---|---|
 | CP1 | `#1` | `cp1` | 06/12/2026 |
 | CP2 | `#2` | `cp2` | 13/12/2026 |
-| CP3 | | `cp3` | |
+| CP3 | `#3` | `cp3` | 25/12/2026 |
 | CP4 | | `cp4` | |
 | Final | | `final` | |
 
